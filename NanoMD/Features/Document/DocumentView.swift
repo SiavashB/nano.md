@@ -1,9 +1,10 @@
+import Darwin
 import SwiftUI
 
 struct DocumentView: View {
     @Binding var document: NanoMDDocument
     @Binding var appearancePreference: String
-    let filename: String
+    private let displayPath: String
     let systemColorScheme: ColorScheme
     let readerFont: ReaderFont
     @State private var mode: Mode
@@ -23,15 +24,27 @@ struct DocumentView: View {
         }
     }
 
-    init(document: Binding<NanoMDDocument>, isNewDocument: Bool, filename: String,
+    // Foundation's current home can point to the app container in a sandbox.
+    private static let userHomePrefix: String? = {
+        guard let directory = getpwuid(getuid())?.pointee.pw_dir else { return nil }
+        return URL(filePath: String(cString: directory), directoryHint: .isDirectory).path(percentEncoded: false)
+    }()
+
+    init(document: Binding<NanoMDDocument>, fileURL: URL?,
          appearancePreference: Binding<String>, systemColorScheme: ColorScheme,
          readerFont: ReaderFont = .defaultFont) {
         _document = document
         _appearancePreference = appearancePreference
-        self.filename = filename
+        displayPath = fileURL.map(Self.displayPath(for:)) ?? "Untitled"
         self.systemColorScheme = systemColorScheme
         self.readerFont = readerFont
-        _mode = State(initialValue: isNewDocument ? .edit : .read)
+        _mode = State(initialValue: fileURL == nil ? .edit : .read)
+    }
+
+    private static func displayPath(for url: URL) -> String {
+        let path = url.path(percentEncoded: false)
+        guard let userHomePrefix, path.hasPrefix(userHomePrefix) else { return path }
+        return "~/" + path.dropFirst(userHomePrefix.count)
     }
 
     private var appearance: AppearanceMode { AppearanceMode(preference: appearancePreference) }
@@ -117,8 +130,11 @@ struct DocumentView: View {
             HStack(spacing: 16) {
                 Text("nano.md")
                     .font(Font(readerFont.font(size: 12, weight: readerFont.headingWeight)))
+                    .fixedSize()
                 Spacer(minLength: 0)
-                Text(filename).truncationMode(.middle)
+                Text(verbatim: displayPath)
+                    .truncationMode(.head)
+                    .help(displayPath)
             }
             .font(Font(readerFont.font(size: 12)))
             .lineLimit(1)
