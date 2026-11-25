@@ -115,6 +115,7 @@ struct DocumentView: View {
         })
         .toolbar(removing: .title)
         .toolbar {
+            appNameToolbarItem
             ToolbarItem(placement: .principal) {
                 Picker("Document mode", selection: Binding(get: { mode }, set: { switchMode(to: $0) })) {
                     ForEach(Mode.allCases, id: \.self) { mode in
@@ -187,6 +188,21 @@ struct DocumentView: View {
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())
+    }
+
+    @ToolbarContentBuilder
+    private var appNameToolbarItem: some ToolbarContent {
+        let item = ToolbarItem(placement: .navigation) {
+            Text(verbatim: "nano.md")
+                .font(Font(readerFont.font(size: 19.5, weight: readerFont.headingWeight)))
+                .foregroundStyle(Color(nsColor: theme.accent))
+                .fixedSize()
+        }
+        if #available(macOS 26.0, *) {
+            item.sharedBackgroundVisibility(.hidden)
+        } else {
+            item
+        }
     }
 
     @ToolbarContentBuilder

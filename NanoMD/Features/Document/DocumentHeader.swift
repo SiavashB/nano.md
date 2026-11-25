@@ -7,24 +7,28 @@ struct DocumentHeader: View {
     let navigation: DocumentNavigation
     var inEditor = false
 
+    private var styledPath: AttributedString {
+        let filenameSize: CGFloat = 12
+        var path = AttributedString(displayPath)
+        path.font = Font(font.font(size: filenameSize))
+        if let lastSlash = path.range(of: "/", options: .backwards) {
+            path[..<lastSlash.upperBound].font = Font(font.font(size: filenameSize * 0.8))
+        }
+        return path
+    }
+
     var body: some View {
         ZStack {
-            HStack(spacing: 16) {
-                Text("nano.md")
-                    .font(Font(font.font(size: 12, weight: font.headingWeight)))
-                    .fixedSize()
-                Spacer(minLength: 0)
-                Text(verbatim: displayPath)
-                    .truncationMode(.head)
-                    .help(displayPath)
-            }
-            .font(Font(font.font(size: 12)))
-            .lineLimit(1)
-            .padding(.horizontal, 17)
-            .padding(.vertical, 12)
-            .foregroundStyle(Color(nsColor: theme.headerText))
-            .opacity(navigation.findBarView == nil ? 1 : 0)
-            .accessibilityHidden(navigation.findBarView != nil)
+            Text(styledPath)
+                .lineLimit(1)
+                .truncationMode(.head)
+                .help(displayPath)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 17)
+                .padding(.vertical, 12)
+                .foregroundStyle(Color(nsColor: theme.headerText))
+                .opacity(navigation.findBarView == nil ? 1 : 0)
+                .accessibilityHidden(navigation.findBarView != nil)
 
             if let findBar = navigation.findBarView {
                 FindBarView(findBar: findBar) {
