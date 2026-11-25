@@ -26,7 +26,7 @@ struct MarkdownTextView: NSViewRepresentable {
         textView.allowsUndo = false
         textView.isAutomaticLinkDetectionEnabled = false
         textView.isAutomaticDataDetectionEnabled = false
-        textView.textContainerInset = NSSize(width: 30, height: 35)
+        textView.textContainerInset = NSSize(width: 30, height: 14)
         NativeTextViewConfiguration.apply(to: textView, in: scrollView)
         textView.setAccessibilityLabel(String(localized: "Markdown document"))
         textView.textStorage?.setAttributedString(text)

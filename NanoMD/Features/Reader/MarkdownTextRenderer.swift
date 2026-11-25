@@ -258,8 +258,8 @@ struct MarkdownTextRenderer {
         let font = font ?? fontFamily.font(size: fontFamily.bodySize)
         let paragraph = NSMutableParagraphStyle()
         if isHeading {
-            paragraph.paragraphSpacing = 15
-            paragraph.paragraphSpacingBefore = output.length > 0 ? 18 : 0
+            paragraph.paragraphSpacing = 8
+            paragraph.paragraphSpacingBefore = output.length > 0 ? 4 : 0
             paragraph.minimumLineHeight = font.pointSize * 1.25
         } else if isLiteralBlock {
             paragraph.minimumLineHeight = font.pointSize * 1.7
