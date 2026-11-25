@@ -34,7 +34,7 @@ Unzip and move `NanoMD.app` to Applications. The app is Developer ID signed and 
 
 Requires Apple Silicon and macOS 15.0 or later.
 
-The [Mac App Store](https://apps.apple.com/us/app/nano-md/id6826107962) update to 1.2.0 is awaiting Apple review. The direct download above is available now.
+> [Mac App Store](https://apps.apple.com/us/app/nano-md/id6826107962) version 1.2.0 is live
 
 ## Why nano.md
 
@@ -52,6 +52,8 @@ The [Mac App Store](https://apps.apple.com/us/app/nano-md/id6826107962) update t
 ## Using nano.md
 
 Open `.md` or `.markdown` files with Command-O or Finder's **Open With** menu. Existing files start in Read; new documents (Command-N) start in Edit. Saving and undo use the macOS document system.
+
+Development builds also open source files and `.txt` in Read mode. Supported files include TypeScript (`.ts`, `.tsx`, `.mts`, `.cts`) and CSS (`.css`). Switch to Edit to make changes in place. Code up to 1 MiB uses the same syntax colors in both modes, updated as you type. TXT stays plain.
 
 nano.md offers to become the default Markdown app on first launch, before opening the automatic file chooser. Choose **Make Default**, or **Not Now** to dismiss the offer without being asked again. After a successful first-launch default-app change, the file chooser opens if no document is already open. Users who already have nano.md as their default, and later launches, use the usual file chooser. The same default-app action remains available from **nano.md > Make Default Handler of .md files…**. macOS may ask you to confirm the change.
 
@@ -71,9 +73,9 @@ Files must be valid UTF-8. Saving preserves the loaded BOM and existing line end
 
 ## Current limitations
 
-- Images appear as text placeholders. The 1.2.0 download displays code blocks in a single text color. Builds from this source highlight common keywords, comments, symbols, and quoted text.
+- Images appear as text placeholders. The 1.2.0 download uses one text color for code blocks. Development builds highlight common programming keywords, comments, symbols, and strings. Use `html` or `xml` on a code fence to highlight tags, attributes, and values.
 - CommonMark/GFM support is partial: HTML stays literal, task lists are noninteractive, and relative links, anchors, and non-web URL schemes do not navigate.
-- Reader-to-editor positioning is approximate where rendered text or layouts differ. Returning to Read resets reader selection and scroll. Undo/redo requires editor focus.
+- In Markdown, reader-to-editor positioning is approximate where rendered text or layouts differ. Returning to Read resets the Markdown reader’s selection and scroll. Undo/redo requires editor focus.
 - Documents over 1 MiB or beyond complexity limits fall back to selectable source.
 - Apple Silicon only; no Intel build or Quick Look extension.
 

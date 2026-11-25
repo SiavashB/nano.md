@@ -17,6 +17,7 @@ struct NanoMDApp: App {
     var body: some Scene {
         DocumentGroup(newDocument: NanoMDDocument()) { file in
             DocumentView(document: file.$document, fileURL: file.fileURL,
+                         format: DocumentFormat(fileURL: file.fileURL, contentType: file.document.contentType),
                          appearancePreference: $themePreference,
                          systemColorScheme: systemAppearance.colorScheme, readerFont: readerFontSettings.value)
         }
