@@ -19,26 +19,24 @@
 </p>
 
 <p align="center">
-  <sub>SKILL.md in Nano Dark. The current release replaces the pictured UTF-8 footer label with Feedback.</sub>
+  <sub>SKILL.md in Nano Dark. The pictured UTF-8 footer label has since been replaced by Feedback.</sub>
 </p>
 
 ## Download
 
-**[Download nano.md 1.2.0 for Apple Silicon](https://github.com/SiavashB/nano.md/releases/download/v1.2.0/nano.md-v1.2.0-arm64.zip)** · [Release notes and checksum](https://github.com/SiavashB/nano.md/releases/tag/v1.2.0) · [Website](https://nano.thirdeyeds.com/)
+**[Download nano.md 1.3.0 for Apple Silicon](https://github.com/SiavashB/nano.md/releases/download/v1.3.0/nano.md-v1.3.0-arm64.dmg)** · [Release notes and checksum](https://github.com/SiavashB/nano.md/releases/tag/v1.3.0) · [Website](https://nano.thirdeyeds.com/)
 
-Build 28 · **2.33 MB ZIP download** · **4.4 MB uncompressed app** (decimal MB).
+Build 29 · **2.56 MB DMG download**
 
-This replaces the initial 1.2.0 build 27. If you downloaded that build, download the replacement above to get the rating menu and in-app license summary.
-
-For the 1.2.0 ZIP, unzip and move `NanoMD.app` to Applications. For DMG releases, open the disk image, drag `NanoMD.app` onto the Applications shortcut, then eject the image. The app is Developer ID signed and notarized. You can verify the download with the release’s `SHA256SUMS.txt`.
+Open the DMG, drag `NanoMD.app` onto the **Applications** shortcut, then eject the disk image. The DMG is Developer ID signed and notarized.
 
 Requires Apple Silicon and macOS 15.0 or later.
 
-> [Mac App Store](https://apps.apple.com/us/app/nano-md/id6826107962) version 1.2.0 is live
+> [View the Mac App Store listing](https://apps.apple.com/us/app/nano-md/id6826107962).
 
 ## Why nano.md
 
-- **Small and native.** Built with SwiftUI and AppKit, with a 4.4 MB app bundle.
+- **Small and native.** Built with SwiftUI and AppKit.
 - **Read and edit ordinary Markdown.** Open README files, notes, `AGENTS.md`, and `SKILL.md`. Switch between formatted reading and source editing with Command-R or Control-R.
 - **Native Find.** Search in Read or Edit with Command-F, then move between matches with Command-G.
 - **Readable front matter.** Leading YAML metadata appears in a compact panel, while Edit keeps the original text.
@@ -53,7 +51,7 @@ Requires Apple Silicon and macOS 15.0 or later.
 
 Open `.md` or `.markdown` files with Command-O or Finder's **Open With** menu. Existing files start in Read; new documents (Command-N) start in Edit. Saving and undo use the macOS document system.
 
-**Coming in 1.3.0.** Open source files and plain text alongside Markdown. Read and edit Swift, Python, JavaScript, TypeScript (including TSX), CSS, and other supported languages. Source files up to 1 MiB use the same syntax colors in Read and Edit. Markdown code fences gain language-specific highlighting.
+Open source files and plain text alongside Markdown. Read and edit Swift, Python, JavaScript, TypeScript (including TSX), CSS, and other supported languages. Source files up to 1 MiB use the same syntax colors in Read and Edit. Label a Markdown code fence with its language for language-specific highlighting.
 
 nano.md offers to become the default Markdown app on first launch, before opening the automatic file chooser. Choose **Make Default**, or **Not Now** to dismiss the offer without being asked again. After a successful first-launch default-app change, the file chooser opens if no document is already open. Users who already have nano.md as their default, and later launches, use the usual file chooser. The same default-app action remains available from **nano.md > Make Default Handler of .md files…**. macOS may ask you to confirm the change.
 
@@ -73,10 +71,10 @@ Files must be valid UTF-8. Saving preserves the loaded BOM and existing line end
 
 ## Current limitations
 
-- Images appear as text placeholders. The 1.2.0 download uses one text color for code blocks. Development builds highlight common programming keywords, comments, symbols, and strings. Use `html` or `xml` on a code fence to highlight tags, attributes, and values.
+- Images appear as text placeholders.
 - CommonMark/GFM support is partial: HTML stays literal, task lists are noninteractive, and relative links, anchors, and non-web URL schemes do not navigate.
 - In Markdown, reader-to-editor positioning is approximate where rendered text or layouts differ. Returning to Read resets the Markdown reader’s selection and scroll. Undo/redo requires editor focus.
-- Documents over 1 MiB or beyond complexity limits fall back to selectable source.
+- Markdown documents over 1 MiB or beyond complexity limits fall back to selectable source.
 - Apple Silicon only; no Intel build or Quick Look extension.
 
 Remaining save-error, input-method, external-conflict, and recovery checks are tracked in [issue #11](https://github.com/SiavashB/nano.md/issues/11); broader interaction and accessibility checks are in [issue #13](https://github.com/SiavashB/nano.md/issues/13). Use the [bug report form](https://github.com/SiavashB/nano.md/issues/new?template=bug_report.yml) or [Feedback](https://nano.thirdeyeds.com/feedback) for ordinary problems. Feedback opens email options in your browser; you review and send the message through your own account. Report security vulnerabilities [privately](SECURITY.md).
