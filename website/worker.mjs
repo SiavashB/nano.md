@@ -61,8 +61,9 @@ export default {
       return new Response("Download temporarily unavailable", { status: 503, headers: { "Cache-Control": "no-store" } });
     }
     const headers = new Headers(asset.headers);
-    headers.set("Content-Type", "application/zip");
-    headers.set("Content-Disposition", `attachment; filename="nano.md-${release.tag}-arm64.zip"`);
+    const filename = release.downloadUrl.split("/").at(-1);
+    headers.set("Content-Type", filename.endsWith(".dmg") ? "application/x-apple-diskimage" : "application/zip");
+    headers.set("Content-Disposition", `attachment; filename="${filename}"`);
     headers.set("Cache-Control", "private, no-store, max-age=0");
     headers.set("X-Robots-Tag", "noindex, nofollow");
     const agent = request.headers.get("User-Agent") || "";
