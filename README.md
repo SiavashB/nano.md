@@ -30,7 +30,7 @@ Build 28 · **2.33 MB ZIP download** · **4.4 MB uncompressed app** (decimal MB)
 
 This replaces the initial 1.2.0 build 27. If you downloaded that build, download the replacement above to get the rating menu and in-app license summary.
 
-Unzip and move `NanoMD.app` to Applications. The app is Developer ID signed and notarized; verify the ZIP with the release's `SHA256SUMS.txt`.
+For the 1.2.0 ZIP, unzip and move `NanoMD.app` to Applications. For DMG releases, open the disk image, drag `NanoMD.app` onto the Applications shortcut, then eject the image. The app is Developer ID signed and notarized. You can verify the download with the release’s `SHA256SUMS.txt`.
 
 Requires Apple Silicon and macOS 15.0 or later.
 
@@ -53,7 +53,7 @@ Requires Apple Silicon and macOS 15.0 or later.
 
 Open `.md` or `.markdown` files with Command-O or Finder's **Open With** menu. Existing files start in Read; new documents (Command-N) start in Edit. Saving and undo use the macOS document system.
 
-Development builds also open source files and `.txt` in Read mode. Supported files include TypeScript (`.ts`, `.tsx`, `.mts`, `.cts`) and CSS (`.css`). Switch to Edit to make changes in place. Code up to 1 MiB uses the same syntax colors in both modes, updated as you type. TXT stays plain.
+**Coming in 1.3.0.** Open source files and plain text alongside Markdown. Read and edit Swift, Python, JavaScript, TypeScript (including TSX), CSS, and other supported languages. Source files up to 1 MiB use the same syntax colors in Read and Edit. Markdown code fences gain language-specific highlighting.
 
 nano.md offers to become the default Markdown app on first launch, before opening the automatic file chooser. Choose **Make Default**, or **Not Now** to dismiss the offer without being asked again. After a successful first-launch default-app change, the file chooser opens if no document is already open. Users who already have nano.md as their default, and later launches, use the usual file chooser. The same default-app action remains available from **nano.md > Make Default Handler of .md files…**. macOS may ask you to confirm the change.
 

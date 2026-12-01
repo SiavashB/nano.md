@@ -18,6 +18,7 @@ jobs:
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       RELEASE_TAG: ${{ github.ref_name }}
+      DMG_NAME: nano.md-${{ github.ref_name }}-arm64.dmg
     defaults:
       run:
         shell: bash
@@ -106,22 +107,28 @@ jobs:
             echo 'Distribution builds must not allow debugger attachment.' >&2
             exit 1
           fi
-          ditto -c -k --keepParent "$app" Temp/NotarizationUpload.zip
-          (cd Temp && shasum -a 256 NotarizationUpload.zip > Logs/notarization-upload-sha256.txt)
+      - name: Create and sign drag-to-Applications disk image
+        run: |
+          app="$PWD/Temp/DerivedData/Build/Products/Release/NanoMD.app"
+          bash .github/release/create-dmg.sh "$app" "Temp/Release/$DMG_NAME"
+          codesign --sign "$SIGNING_IDENTITY" --timestamp --identifier com.thirdeyeds.NanoMD.dmg \
+            --keychain "$PWD/Temp/ReleaseSigning/signing.keychain-db" "Temp/Release/$DMG_NAME"
+          (cd Temp/Release && shasum -a 256 "$DMG_NAME" > ../Logs/notarization-upload-sha256.txt)
       - name: Retain notarization input
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: notarization-input-${{ github.run_attempt }}
-          path: Temp/NotarizationUpload.zip
+          path: Temp/Release/${{ env.DMG_NAME }}
           retention-days: 7
           if-no-files-found: error
-      - name: Notarize and package
+      - name: Notarize and verify disk image
         env:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: |
-          xcrun notarytool submit Temp/NotarizationUpload.zip \
+          image="$PWD/Temp/Release/$DMG_NAME"
+          xcrun notarytool submit "$image" \
             --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" \
             --no-wait --output-format json > Temp/Logs/notarization-submission.json
           submission_id=$(jq -er '.id' Temp/Logs/notarization-submission.json)
@@ -137,25 +144,30 @@ jobs:
               xcrun notarytool log "$submission_id" Temp/Logs/notarization-details.json \
                 --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD"
             fi
-            echo "Notarization has not been accepted. Submission: $submission_id. See retained logs and input ZIP." >&2
+            echo "Notarization has not been accepted. Submission: $submission_id. See retained logs and input DMG." >&2
             exit 1
           fi
-          app="$PWD/Temp/DerivedData/Build/Products/Release/NanoMD.app"
-          xcrun stapler staple "$app"
-          xcrun stapler validate "$app"
+          xcrun stapler staple "$image"
+          xcrun stapler validate "$image"
+          codesign --verify --strict --verbose=2 "$image"
+          spctl --assess --type open --context context:primary-signature --verbose=2 "$image"
+          mountpoint=$(mktemp -d "$PWD/Temp/dmg-mount.XXXXXX")
+          hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$mountpoint" "$image"
+          trap 'hdiutil detach "$mountpoint"' EXIT
+          [[ "$(readlink "$mountpoint/Applications")" == /Applications ]]
+          app="$mountpoint/NanoMD.app"
           codesign --verify --deep --strict --verbose=2 "$app"
           spctl --assess --type execute --verbose=2 "$app"
-          archive="nano.md-$RELEASE_TAG-arm64.zip"
-          ditto -c -k --sequesterRsrc --keepParent "$app" "Temp/Release/$archive"
-          (cd Temp/Release && shasum -a 256 "$archive" > SHA256SUMS.txt)
+          (cd Temp/Release && shasum -a 256 "$DMG_NAME" > SHA256SUMS.txt)
           minimum=$(/usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' "$app/Contents/Info.plist")
           build=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist")
           {
             printf 'nano.md %s (build %s)\n\n' "$RELEASE_TAG" "$build"
             printf 'Requires macOS %s or later on Apple Silicon.\n\n' "$minimum"
-            printf 'Unzip and move NanoMD.app to Applications. The app is Developer ID signed and notarized.\n\n'
+            printf 'Open the DMG and drag NanoMD.app onto the Applications shortcut. Then eject the disk image.\n\n'
+            printf 'The download is Developer ID signed and notarized.\n\n'
             printf 'Validation: build, signing, and notarization checks. Automated regression tests run separately in the Build workflow; runtime and UI acceptance require local verification.\n\n'
-            printf 'ZIP size: %s bytes.\n' "$(stat -f%z "Temp/Release/$archive")"
+            printf 'DMG size: %s bytes.\n' "$(stat -f%z "$image")"
             printf 'Commit: %s\n' "$(git rev-parse HEAD)"
           } > Temp/Release/notes.md
       - name: Create draft release
@@ -164,7 +176,7 @@ jobs:
         run: |
           options=()
           if [[ "$RELEASE_TAG" == *-* ]]; then options+=(--prerelease); fi
-          gh release create "$RELEASE_TAG" Temp/Release/*.zip Temp/Release/SHA256SUMS.txt \
+          gh release create "$RELEASE_TAG" "Temp/Release/$DMG_NAME" Temp/Release/SHA256SUMS.txt \
             --verify-tag --draft --title "nano.md $RELEASE_TAG" \
             --notes-file Temp/Release/notes.md --generate-notes "${options[@]}"
       - name: Remove signing material

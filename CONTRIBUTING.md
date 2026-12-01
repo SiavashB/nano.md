@@ -42,7 +42,7 @@ Treat document content as untrusted. Keep HTML literal and resources unloaded; d
 
 Use Apple Silicon (`ARCHS=arm64`), the Release configuration, and the committed package versions for size measurements. Use Xcode 27.1 for local comparisons and the workflow’s pinned Xcode 26.6 when reproducing distribution builds. Do not attribute size differences between toolchains to app changes. For local before/after comparisons, run the README command with `-configuration Release` and `CODE_SIGNING_ALLOWED=NO` for both builds; keep the toolchain, architecture, signing mode, and measurement method identical. Record those settings with the results. Do not compare Debug, universal, or differently signed bundles as evidence of code growth.
 
-Measure the complete `.app` by summing regular-file bytes without following symbolic links; report decimal MB (1 MB = 1,000,000 bytes). Exclude adjacent dSYMs, build caches, and ZIPs. Published download metadata must come from the exact signed release bundle; signing can change its size slightly from a local unsigned build. `website/update-app-size.mjs` checks the executable's architecture and the build configuration recorded in `Info.plist` before updating the page. Older bundles without that configuration metadata must be rebuilt.
+Measure the complete `.app` by summing regular-file bytes without following symbolic links; report decimal MB (1 MB = 1,000,000 bytes). Exclude adjacent dSYMs, build caches, and distribution packages. Published download metadata must come from the exact signed release bundle; signing can change its size slightly from a local unsigned build. `website/update-app-size.mjs` checks the executable's architecture and the build configuration recorded in `Info.plist` before updating the page. Older bundles without that configuration metadata must be rebuilt.
 
 After building Release, use Node.js 22 or newer to record the local bundle's size:
 
@@ -112,13 +112,19 @@ The [Build workflow](.github/workflows/ci.yml) compiles Debug and Release and ru
 
 ## Releases
 
-Confirm regression tests passed for the release commit before tagging. Maintainers prepare a versioned `v*` tag on a commit included in `main`. The [release workflow](.github/workflows/release.yml) uses repository Actions secrets for Developer ID signing and notarization, then creates a draft with an arm64 ZIP and SHA-256 checksum. The tag's numeric version must match `MARKETING_VERSION`; increment `CURRENT_PROJECT_VERSION` for each release.
+Confirm regression tests passed for the release commit before tagging. Maintainers prepare a versioned `v*` tag on a commit included in `main`. The [release workflow](.github/workflows/release.yml) uses repository Actions secrets for Developer ID signing and creates a draft with an arm64 DMG and its SHA-256 checksum. The workflow signs the app and disk image, submits the image for notarization, and staples the ticket before computing the public checksum. The tag's numeric version must match `MARKETING_VERSION`; increment `CURRENT_PROJECT_VERSION` for each release.
 
-Verify the downloaded package's checksum, signature, notarization, entitlements, metadata, and relevant runtime behavior before publishing the draft. Keep README, website, and release notes consistent with the shipped package and the OS versions actually checked. Never move a published tag or replace a published binary. Publishing triggers the website workflow; confirm deployment succeeded.
+The [packaging script](.github/release/create-dmg.sh) places `NanoMD.app` and an `Applications` shortcut to `/Applications` at the root of the image. The adjacent `FinderLayout` file supplies the volume’s `.DS_Store` with the two icon positions. To build a local installer preview from an existing Release app:
+
+```sh
+bash .github/release/create-dmg.sh /path/to/NanoMD.app builds/nano.md-install-preview.dmg
+```
+
+Open the DMG, drag the app onto the Applications shortcut, and eject the image. Verify the downloaded release's checksum, signature, notarization, entitlements, metadata, and relevant runtime behavior before publishing the draft. Keep README, website, and release notes consistent with the shipped package and the OS versions actually checked. Never move a published tag or replace a published binary. Publishing triggers the website workflow; confirm deployment succeeded.
 
 ## Website
 
-The static site lives in `website/`. `website/stage-assets.mjs` stages only public site files and the verified release ZIP under `Temp/WebsiteAssets/`. Deployment uses the pinned Wrangler dependency and requires macOS, Node.js 22 or newer, and an authenticated GitHub CLI to verify the latest published app package.
+The static site lives in `website/`. `website/stage-assets.mjs` stages only public site files and the verified release download under `Temp/WebsiteAssets/`. Deployment uses the pinned Wrangler dependency and requires macOS, Node.js 22 or newer, and an authenticated GitHub CLI to verify the latest published app package.
 
 ```sh
 npm --prefix website ci --cache ./Temp/npm-cache --logs-dir ./Temp/npm-logs
@@ -126,9 +132,9 @@ npm --prefix website run check
 npm --prefix website run dev
 ```
 
-The local server watches the website source files, copies edits into `Temp/WebsiteAssets/`, and reloads the browser. Preview download analytics are disabled. Run `update-release` first if the verified release ZIP has not been staged yet.
+The local server watches the website source files, copies edits into `Temp/WebsiteAssets/`, and reloads the browser. Preview download analytics are disabled. Run `update-release` first if the verified release download has not been staged yet.
 
-`check` synchronizes release metadata and validates packaging without publishing. Maintainers can authorize a local Cloudflare session with `npm --prefix website run login` and publish with `npm --prefix website run deploy`. Both check and deploy synchronize from the exact checksum-verified published ZIP; review generated changes before committing. Output stays under `Temp/`.
+`check` synchronizes release metadata and validates packaging without publishing. Maintainers can authorize a local Cloudflare session with `npm --prefix website run login` and publish with `npm --prefix website run deploy`. Both check and deploy synchronize from the exact checksum-verified published package (DMG, or ZIP for earlier releases). Review generated changes before committing. Output stays under `Temp/`.
 
 The [website workflow](.github/workflows/website.yml) uses the `CLOUDFLARE_API_TOKEN` repository Actions secret, separately from local login. Scope replacement tokens to the deployment account and the site's zone, rotate them before expiration, and verify a successful deployment after replacement. Keep credential values out of source, chat, and logs.
 
