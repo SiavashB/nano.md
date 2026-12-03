@@ -19,16 +19,22 @@ struct DocumentHeader: View {
 
     var body: some View {
         ZStack {
-            Text(styledPath)
-                .lineLimit(1)
-                .truncationMode(.head)
-                .help(displayPath)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 17)
-                .padding(.vertical, 12)
-                .foregroundStyle(Color(nsColor: theme.headerText))
-                .opacity(navigation.findBarView == nil ? 1 : 0)
-                .accessibilityHidden(navigation.findBarView != nil)
+            HStack(spacing: 16) {
+                Text(styledPath)
+                    .truncationMode(.head)
+                    .help(displayPath)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text(verbatim: "nano.md")
+                    .font(Font(font.font(size: 16, weight: font.headingWeight)))
+                    .fixedSize()
+            }
+            .lineLimit(1)
+            .padding(.horizontal, 17)
+            .padding(.vertical, 8)
+            .foregroundStyle(Color(nsColor: theme.headerText))
+            .opacity(navigation.findBarView == nil ? 1 : 0)
+            .accessibilityHidden(navigation.findBarView != nil)
 
             if let findBar = navigation.findBarView {
                 FindBarView(findBar: findBar) {

@@ -2,6 +2,7 @@ import Darwin
 import SwiftUI
 
 struct DocumentView: View {
+    @Environment(\.pixelLength) private var pixelLength
     @Binding var document: NanoMDDocument
     @Binding var appearancePreference: String
     private let displayPath: String
@@ -115,7 +116,6 @@ struct DocumentView: View {
         })
         .toolbar(removing: .title)
         .toolbar {
-            appNameToolbarItem
             ToolbarItem(placement: .principal) {
                 Picker("Document mode", selection: Binding(get: { mode }, set: { switchMode(to: $0) })) {
                     ForEach(Mode.allCases, id: \.self) { mode in
@@ -154,8 +154,12 @@ struct DocumentView: View {
                 Text("Feedback")
                     .underline(isFeedbackHovered)
                     .foregroundStyle(Color(nsColor: theme.accent))
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 3)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 24)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 7)
+                            .strokeBorder(Color(nsColor: theme.feedbackBorder), lineWidth: pixelLength)
+                    }
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -188,21 +192,6 @@ struct DocumentView: View {
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())
-    }
-
-    @ToolbarContentBuilder
-    private var appNameToolbarItem: some ToolbarContent {
-        let item = ToolbarItem(placement: .navigation) {
-            Text(verbatim: "nano.md")
-                .font(Font(readerFont.font(size: 19.5, weight: readerFont.headingWeight)))
-                .foregroundStyle(Color(nsColor: theme.accent))
-                .fixedSize()
-        }
-        if #available(macOS 26.0, *) {
-            item.sharedBackgroundVisibility(.hidden)
-        } else {
-            item
-        }
     }
 
     @ToolbarContentBuilder
