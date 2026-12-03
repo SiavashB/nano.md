@@ -82,6 +82,7 @@ nonisolated enum AppTheme: Equatable, Sendable {
     var secondary: NSColor { color(0xB0C0B5, 0x536258) }
     var accent: NSColor { color(Self.darkHeaderGreen, 0x326647) }
     var border: NSColor { color(0x43564A, 0xB8C5B8) }
+    var feedbackBorder: NSColor { color(0x9ED6AE, 0x326647) }
     var inlineCode: NSColor { color(0x26332B, 0xE4EBE0) }
     var codeBlock: NSColor { color(0x111914, 0xEEF1E8) }
     var codeBlockText: NSColor { color(0xFFFFFF, 0x326647) }
