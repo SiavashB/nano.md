@@ -1,15 +1,6 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18539154873"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'AW-18539154873');
-    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#202724" />
@@ -280,6 +271,8 @@
         .button { transition: none; }
       }
     </style>
+    <link rel="stylesheet" href="/privacy-settings.css">
+    <script defer src="/analytics.js" data-site-host="nano.thirdeyeds.com" data-legacy-nano data-ads-conversion="AW-18539154873/gUciCN2BgKsdELmblIhF"></script>
   </head>
   <body>
     <header class="topbar shell">
@@ -344,6 +337,7 @@
         </div>
       </section>
 
+      <span id="release" aria-hidden="true"></span>
       <section class="downloads shell" id="downloads" aria-labelledby="downloads-title">
         <h2 id="downloads-title">Download nano.md</h2>
         <p class="download-details download-requirements">macOS <span id="app-minimum-macos">15.0</span> or newer · Apple Silicon</p>
@@ -423,8 +417,8 @@
         <a href="/privacy">Privacy</a>
         <a href="/feedback">Send feedback</a>
       </nav>
+      <button type="button" data-privacy-settings hidden>Privacy settings</button>
     </footer>
     <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
-    <script src="./analytics.js" defer></script>
   </body>
 </html>

@@ -12,6 +12,9 @@
       "feedback.html",
       "privacy.html",
       "analytics.js",
+      "privacy-settings.css",
+      "product-analytics.mjs",
+      "_headers",
       "nano-md-logo.png",
       "nano-md-icon.png",
       "favicon.png",
@@ -26,10 +29,7 @@
   "assets": {
     "directory": "../Temp/WebsiteAssets",
     "binding": "ASSETS",
-    "run_worker_first": [
-      "/download",
-      "/download/"
-    ]
+    "run_worker_first": true
   },
   "routes": [
     {

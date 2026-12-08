@@ -1,124 +1,156 @@
 (() => {
-  if (location.protocol !== "https:" || location.hostname !== "nano.thirdeyeds.com") return;
-  if (navigator.webdriver || /bot|crawler|spider|headless|lighthouse/i.test(navigator.userAgent)) return;
-  if (!globalThis.crypto?.randomUUID) return;
+  "use strict";
+  const script = document.currentScript;
+  const conversion = script?.dataset.adsConversion;
+  const settings = document.querySelector("[data-privacy-settings]");
+  if (!settings || location.protocol !== "https:" || location.hostname !== script.dataset.siteHost) return;
 
-  const endpoint = "https://gesxgjsjrdwjpxebzqul.supabase.co/rest/v1/nano_events";
-  const publishableKey = "sb_publishable_Za8_AYxM2gtYp0aHCuzIlg_bxRsYbUO";
-  const visitorKey = "nano_md_visitor_id";
-
+  const choicesKey = "__Host-site_choices";
+  const visitorKey = "__Host-site_visitor";
+  const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   function readCookie(name) {
-    try {
-      return document.cookie.split(";").map(part => part.trim())
-        .find(part => part.startsWith(`${name}=`))?.slice(name.length + 1);
-    } catch {
-      return undefined;
-    }
+    try { return document.cookie.split(/;\s*/).find(part => part.startsWith(name + "="))?.slice(name.length + 1); }
+    catch { return undefined; }
   }
-
-  function writeCookie(name, value, maxAge = 31536000) {
-    try {
-      document.cookie = `${name}=${value}; Path=/; Max-Age=${maxAge}; SameSite=Lax; Secure`;
-    } catch {
-      // Downloads still work when storage is blocked; unique counts may be higher.
-    }
-  }
-
-  function isExcluded() {
-    try {
-      const stored = localStorage.getItem("te_analytics_excluded");
-      if (stored !== null) {
-        writeCookie("nano_md_analytics_excluded", "true", stored === "true" ? 31536000 : 0);
-        return stored === "true";
-      }
-    } catch {
-      // The server and page-view tracker share the exclusion cookie when available.
-    }
-    return readCookie("nano_md_analytics_excluded") === "true";
-  }
-
-  if (isExcluded()) return;
-
-  function getVisitorId() {
-    const validId = value => value && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
-    let stored;
-    try { stored = localStorage.getItem(visitorKey); } catch { /* Cookies may still be available. */ }
-    const cookieId = readCookie(visitorKey);
-    const id = validId(stored) ? stored : validId(cookieId) ? cookieId : crypto.randomUUID();
-    try { localStorage.setItem(visitorKey, id); } catch { /* Use the cookie or this page's ID. */ }
-    writeCookie(visitorKey, id);
-    return id;
-  }
-
-  function getReferrer() {
-    try {
-      return new URL(document.referrer).hostname.slice(0, 500) || null;
-    } catch {
-      return null;
-    }
-  }
-
-  function getRegion() {
-    try {
-      return Intl.DateTimeFormat().resolvedOptions().timeZone?.slice(0, 100) || null;
-    } catch {
-      return null;
-    }
-  }
-
-  function getDevice() {
-    const agent = navigator.userAgent;
-    if (/iPad|Tablet/i.test(agent) || (/Android/i.test(agent) && !/Mobile/i.test(agent)) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "tablet";
-    return /Mobi|Android|iPhone/i.test(agent) ? "mobile" : "desktop";
-  }
-
-  const context = {
-    visitor_id: getVisitorId(),
-    path: location.pathname.slice(0, 300),
-    referrer: getReferrer(),
-    device: getDevice(),
-    region: getRegion(),
+  const writeCookie = (name, value, age) => {
+    try { document.cookie = name + "=" + value + "; Path=/; Max-Age=" + age + "; Secure; SameSite=Lax"; }
+    catch { /* The subsequent read confirms whether the browser saved the choice. */ }
   };
 
-  function track(eventType, downloadUrl = null) {
-    if (isExcluded()) return;
+  // Remove the former Nano ID without reading it or transferring it into the new cookie.
+  if (script.dataset.legacyNano !== undefined) {
+    if (readCookie("nano_md_visitor_id")) writeCookie("nano_md_visitor_id", "", 0);
     try {
-      fetch(endpoint, {
-        method: "POST",
-        headers: {
-          apikey: publishableKey,
-          "Content-Type": "application/json",
-          Prefer: "return=minimal",
-        },
-        body: JSON.stringify({ ...context, id: crypto.randomUUID(), event_type: eventType, download_url: downloadUrl }),
-        keepalive: true,
-        credentials: "omit",
-        referrerPolicy: "no-referrer",
-      }).catch(() => {});
-    } catch {
-      // Analytics failures must never interrupt navigation or downloads.
+      localStorage.removeItem("nano_md_visitor_id");
+      if (localStorage.getItem("te_analytics_excluded") === "true") writeCookie("nano_md_analytics_excluded", "true", 31536000);
+    } catch { /* Storage can be disabled. */ }
+  }
+
+  function privacySignal() {
+    return navigator.globalPrivacyControl === true || navigator.doNotTrack === "1" ||
+      readCookie("nano_md_analytics_excluded") === "true";
+  }
+  function choices() {
+    const value = readCookie(choicesKey) || "";
+    const saved = /^v1\.[01][01]\.\d{4}-\d{2}-\d{2}$/.test(value);
+    const allowed = saved && !privacySignal();
+    return { saved, analytics: allowed && value[3] === "1", ads: Boolean(conversion && allowed && value[4] === "1") };
+  }
+
+  let pageRecorded = false;
+  let adsLoaded = false;
+  function googleTag() { window.dataLayer.push(arguments); }
+  const adsDenied = { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "denied" };
+
+  function applyChoices() {
+    const current = choices();
+    if (!current.analytics) {
+      if (readCookie(visitorKey)) writeCookie(visitorKey, "", 0);
+    } else if (!pageRecorded && crypto.randomUUID) {
+      if (!idPattern.test(readCookie(visitorKey) || "")) writeCookie(visitorKey, crypto.randomUUID(), 31536000);
+      if (idPattern.test(readCookie(visitorKey) || "")) {
+        let referrer = "";
+        try { referrer = new URL(document.referrer).hostname; } catch { /* Direct visit. */ }
+        pageRecorded = true;
+        fetch("/_analytics/view", {
+          method: "POST", credentials: "same-origin", keepalive: true, referrerPolicy: "strict-origin",
+          headers: { "X-Page-Path": location.pathname, "X-Referrer-Host": referrer },
+        }).catch(() => {});
+      }
+    }
+
+    if (current.ads && !adsLoaded) {
+      adsLoaded = true;
+      const tagId = conversion.split("/")[0];
+      window.dataLayer = window.dataLayer || [];
+      googleTag("consent", "default", adsDenied);
+      googleTag("consent", "update", { ...adsDenied, ad_storage: "granted", ad_user_data: "granted" });
+      googleTag("js", new Date());
+      googleTag("config", tagId, { allow_ad_personalization_signals: false, cookie_domain: location.hostname });
+      const tag = document.createElement("script");
+      tag.async = true;
+      tag.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(tagId);
+      document.head.append(tag);
+    } else if (!current.ads && adsLoaded) {
+      googleTag("consent", "update", adsDenied);
+      for (const cookie of document.cookie.split(/;\s*/)) {
+        const name = cookie.split("=")[0];
+        if (name.startsWith("_gcl_")) writeCookie(name, "", 0);
+      }
+      location.reload();
     }
   }
 
-  function trackDownload(event) {
-    if (!event.isTrusted || event.defaultPrevented || !(event.target instanceof Element)) return;
-    const anchor = event.target.closest("a[href]");
-    if (!anchor) return;
-    try {
-      const url = new URL(anchor.href);
-      if (url.origin !== location.origin || url.pathname !== "/download" || isExcluded()) return;
-      // Only Google Ads stays client-side; the Worker records the Supabase download event.
-      if (typeof gtag === "function") gtag("event", "conversion", { send_to: "AW-18539154873/gUciCN2BgKsdELmblIhF", transport_type: "beacon" });
-    } catch {
-      // Ignore links that are not download routes.
-    }
+  const form = document.createElement("form");
+  form.className = "site-privacy";
+  form.setAttribute("aria-label", "Website privacy settings");
+  form.innerHTML =
+    '<strong>Privacy settings</strong><p>Allow this site to count page views and download requests with a cookie that recognizes this browser. You can change your choice in the footer.</p>' +
+    '<div class="site-privacy-options"><label><input type="checkbox" name="analytics"> Site analytics</label>' +
+    (conversion ? '<label><input type="checkbox" name="ads"> Google Ads download measurement</label>' : '') +
+    '</div><div class="site-privacy-actions"><button type="button" data-decline>Decline optional</button><button type="submit">Save choices</button></div>' +
+    '<p data-privacy-status role="status" hidden></p>';
+  const analyticsInput = form.elements.namedItem("analytics");
+  const adsInput = form.elements.namedItem("ads");
+  const status = form.querySelector("[data-privacy-status]");
+  function syncForm() {
+    const current = choices();
+    analyticsInput.checked = current.analytics;
+    if (adsInput) adsInput.checked = current.ads;
+    analyticsInput.disabled = privacySignal();
+    if (adsInput) adsInput.disabled = privacySignal();
+    status.hidden = !privacySignal();
+    status.textContent = privacySignal() ? "Your browser’s privacy preference turns optional tracking off." : "";
   }
-
-  document.addEventListener("click", event => {
-    if (event.button === 0) trackDownload(event);
+  function save(analytics, ads) {
+    const day = new Date().toISOString().slice(0, 10);
+    const value = "v1." + (analytics ? "1" : "0") + (ads ? "1" : "0") + "." + day;
+    writeCookie(choicesKey, value, 15552000);
+    if (readCookie(choicesKey) !== value) {
+      status.hidden = false;
+      status.textContent = "Cookie settings could not be saved in this browser.";
+      return;
+    }
+    form.hidden = true;
+    settings.setAttribute("aria-expanded", "false");
+    settings.focus({ preventScroll: true });
+    applyChoices();
+  }
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    save(analyticsInput.checked && !privacySignal(), Boolean(adsInput?.checked && !privacySignal()));
   });
-  document.addEventListener("auxclick", event => {
-    if (event.button === 1) trackDownload(event);
+  form.querySelector("[data-decline]").addEventListener("click", () => save(false, false));
+  form.id = "website-privacy-settings";
+  const header = document.querySelector("body > header");
+  if (header) header.after(form); else document.body.prepend(form);
+  form.hidden = choices().saved || privacySignal();
+  settings.hidden = false;
+  settings.setAttribute("aria-controls", form.id);
+  settings.setAttribute("aria-expanded", String(!form.hidden));
+  settings.addEventListener("click", () => {
+    syncForm();
+    form.hidden = false;
+    settings.setAttribute("aria-expanded", "true");
+    form.scrollIntoView({ block: "center" });
+    form.querySelector("button").focus({ preventScroll: true });
   });
-  track("page_view");
+  if (conversion) {
+    function onDownload(event) {
+      if (!event.isTrusted || event.defaultPrevented || !adsLoaded || !choices().ads ||
+          !(event.target instanceof Element)) return;
+      const link = event.target.closest("a[href]");
+      if (!link) return;
+      const url = new URL(link.href);
+      if (url.origin === location.origin && url.pathname === "/download") {
+        googleTag("event", "conversion", { send_to: conversion, transport_type: "beacon" });
+      }
+    }
+    document.addEventListener("click", event => { if (event.button === 0) onDownload(event); });
+    document.addEventListener("auxclick", event => { if (event.button === 1) onDownload(event); });
+  }
+  syncForm();
+  applyChoices();
+  window.addEventListener("pageshow", applyChoices);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) applyChoices(); });
 })();

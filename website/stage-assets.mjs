@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const websiteDirectory = dirname(fileURLToPath(import.meta.url));
 const assetsDirectory = join(websiteDirectory, "../Temp/WebsiteAssets");
 const publicFiles = [
-  "index.html", "feedback.html", "privacy.html", "analytics.js",
+  "index.html", "feedback.html", "privacy.html", "analytics.js", "privacy-settings.css", "_headers",
   "nano-md-logo.png", "nano-md-icon.png", "favicon.png", "mac-app-store-badge.svg",
   "robots.txt", "sitemap.xml",
 ];
