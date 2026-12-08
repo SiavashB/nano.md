@@ -107,7 +107,7 @@ try {
   writeFileSync(pagePath, html);
   writeFileSync(join(websiteDirectory, "release.json"), `${JSON.stringify({ tag: release.tag_name, publishedAt: release.published_at,
     ...metadata, downloadBytes: asset.size, downloadUrl, releaseUrl, sha256: digest }, null, 2)}\n`);
-  stageWebsiteAssets(archiveBytes);
+  stageWebsiteAssets(archiveBytes, release.body ?? "");
   console.log(`Website updated to ${release.tag_name}, build ${metadata.build}: ${(metadata.bytes / 1_000_000).toFixed(1)} MB app, ${(asset.size / 1_000_000).toFixed(2)} MB ${format}; macOS ${metadata.minimumMacOS}+.`);
 } catch (error) {
   console.error(`Cannot synchronize the published release: ${error.message}`);
