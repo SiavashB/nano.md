@@ -24,9 +24,9 @@
 
 ## Download
 
-**[Download nano.md 1.3.0 for Apple Silicon](https://github.com/SiavashB/nano.md/releases/download/v1.3.0/nano.md-v1.3.0-arm64.dmg)** · [Release notes and checksum](https://github.com/SiavashB/nano.md/releases/tag/v1.3.0) · [Website](https://nano.thirdeyeds.com/)
+**[Download nano.md 1.3.1 for Apple Silicon](https://github.com/SiavashB/nano.md/releases/download/v1.3.1/nano.md-v1.3.1-arm64.dmg)** · [Release notes and checksum](https://github.com/SiavashB/nano.md/releases/tag/v1.3.1) · [Website](https://nano.thirdeyeds.com/)
 
-Build 29 · **2.56 MB DMG download**
+Build 30 · **2.57 MB DMG download**
 
 Open the DMG, drag `NanoMD.app` onto the **Applications** shortcut, then eject the disk image. The DMG is Developer ID signed and notarized.
 
@@ -37,7 +37,7 @@ Requires Apple Silicon and macOS 15.0 or later.
 ## Why nano.md
 
 - **Small and native.** Built with SwiftUI and AppKit.
-- **Read and edit ordinary Markdown.** Open README files, notes, `AGENTS.md`, and `SKILL.md`. Switch between formatted reading and source editing with Command-R or Control-R.
+- **Read and edit ordinary Markdown.** Open README files, notes, `AGENTS.md`, and `SKILL.md`. Switch between formatted reading and source editing with Command-R or Control-R. The document header shows the folder path so you can tell identically named files apart.
 - **Native Find.** Search in Read or Edit with Command-F, then move between matches with Command-G.
 - **Readable front matter.** Leading YAML metadata appears in a compact panel, while Edit keeps the original text.
 - **Local and free.** No account, subscription, or paid tier. The Mac app has no telemetry or network entitlement and does not load remote resources. See the [privacy policy](https://nano.thirdeyeds.com/privacy).
