@@ -1,11 +1,23 @@
 nonisolated final class RubyHighlighter: CodeBlockHighlighter {
     override class var fenceTags: [String] { ["rb", "ruby"] }
 
+    private static let keywords: Set<Substring> = [
+        "BEGIN", "END", "__ENCODING__", "__FILE__", "__LINE__", "alias", "and", "begin", "break", "case",
+        "class", "def", "do", "else", "elsif", "end", "ensure", "false", "for", "if", "in", "module",
+        "next", "nil", "not", "or", "redo", "rescue", "retry", "return", "self", "super", "then", "true",
+        "undef", "unless", "until", "when", "while", "yield"
+    ]
+
+    override func isKeyword(_ word: Substring) -> Bool {
+        source[..<word.startIndex].last != "." && Self.keywords.contains(word)
+    }
+
     private static let rubyBraces = Interpolation(prefix: "#{", opening: "{", closing: "}")
 
     override func languageToken(depth: Int) -> Kind? {
         if take("#") { return lineComment() }
         let start = remaining.startIndex
+        if source[..<start].last != ".", take("defined?") { return .keyword }
         if start == source.startIndex || source[source.index(before: start)].isNewline {
             if rubyCommentMarker("=begin") {
                 _ = lineComment()

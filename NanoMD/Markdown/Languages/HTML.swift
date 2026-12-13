@@ -19,21 +19,28 @@ nonisolated final class HTMLHighlighter: MarkupHighlighter {
             scanAttributes(allowUnquotedValues: true)
             return
         }
-        var scriptType: Substring?
+        var contentType: Substring?
         let complete = scanAttributes(allowUnquotedValues: true) { attribute, value in
-            if tag == "script", scriptType == nil, attribute.lowercased() == "type" { scriptType = value }
+            if contentType == nil, attribute.lowercased() == "type" { contentType = value }
         }
         guard complete else { return }
 
         let end = startOfClosingTag(tag)
-        let type = (scriptType ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let type = (contentType ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let embedded: CodeBlockHighlighter?
         if tag == "script", Self.javaScriptTypes.contains(type) {
-            // Give JavaScript the bounded slice so an unfinished string cannot consume the closing tag.
-            let script = JavaScriptHighlighter(source)
-            script.remaining = remaining[..<end]
-            while !Task.isCancelled, !script.remaining.isEmpty {
-                let kind = script.advance(depth: 0)
-                consume(to: script.remaining.startIndex, as: kind)
+            embedded = JavaScriptHighlighter(source)
+        } else if tag == "style", type.isEmpty || type == "text/css" {
+            embedded = CSSHighlighter(source)
+        } else {
+            embedded = nil
+        }
+        if let embedded {
+            // A bounded slice keeps unfinished strings from consuming the closing tag.
+            embedded.remaining = remaining[..<end]
+            while !Task.isCancelled, !embedded.remaining.isEmpty {
+                let kind = embedded.advance(depth: 0)
+                consume(to: embedded.remaining.startIndex, as: kind)
             }
         } else {
             if tag == "title" || tag == "textarea" {

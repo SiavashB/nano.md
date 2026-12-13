@@ -40,8 +40,8 @@ nonisolated class CodeBlockHighlighter {
         var doubledOpeningIsText = false
     }
 
-    // Present in at least four of Java, JavaScript, Kotlin, Swift, and Python.
-    static let keywords: Set<Substring> = [
+    // Only the scanner for unlabeled and unknown fences uses this cross-language vocabulary.
+    private static let fallbackKeywords: Set<Substring> = [
         "as", "break", "case", "catch", "class", "continue", "do", "else", "enum", "finally",
         "for", "if", "import", "in", "package", "private", "public", "return", "super", "throw",
         "try", "var", "while"
@@ -95,14 +95,32 @@ nonisolated class CodeBlockHighlighter {
         if Self.isIdentifierCharacter(first) {
             let word = remaining.prefix(while: Self.isIdentifierCharacter)
             remaining = remaining[word.endIndex...]
-            return Self.isKeyword(word) ? .keyword : nil
+            return isKeyword(word) ? .keyword : nil
         }
         remaining.removeFirst()
         return Self.symbols.contains(first) ? .symbol : nil
     }
 
-    class func isKeyword(_ word: Substring) -> Bool {
-        keywords.contains(word)
+    func isKeyword(_ word: Substring) -> Bool {
+        Self.fallbackKeywords.contains(word)
+    }
+
+    final func takeKeyword(_ spelling: String) -> Bool {
+        guard remaining.hasPrefix(spelling) else { return false }
+        let tail = remaining.dropFirst(spelling.count)
+        guard tail.first.map(Self.isIdentifierCharacter) != true else { return false }
+        remaining = tail
+        return true
+    }
+
+    final func takeDirective(in directives: Set<Substring>) -> Bool {
+        guard remaining.first == "#" else { return false }
+        var name = remaining.dropFirst()
+        if name.first == ":" { name = name.dropFirst() }
+        let end = name.prefix(while: Self.isIdentifierCharacter).endIndex
+        guard directives.contains(remaining[..<end]) else { return false }
+        remaining = remaining[end...]
+        return true
     }
 
     static func isIdentifierCharacter(_ character: Character) -> Bool {

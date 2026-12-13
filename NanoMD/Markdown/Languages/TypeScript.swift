@@ -1,19 +1,14 @@
 nonisolated class TypeScriptHighlighter: JavaScriptHighlighter {
     override class var fenceTags: [String] { ["ts", "typescript", "mts", "cts"] }
 
-    private static let languageKeywords: Set<Substring> = [
-        "abstract", "accessor", "any", "assert", "asserts", "async", "await", "bigint", "boolean",
-        "const", "constructor", "debugger", "declare", "default", "delete", "export", "extends",
-        "false", "from", "function", "get", "global", "implements", "infer", "instanceof", "interface",
-        "intrinsic", "is", "keyof", "let", "module", "namespace", "never", "new", "null", "number",
-        "object", "of", "out", "override", "protected", "readonly", "satisfies", "set", "static",
-        "string", "switch", "symbol", "this", "true", "type", "typeof", "undefined", "unique",
-        "unknown", "using", "void", "with", "yield"
-    ]
+    private static let typeScriptKeywords: Set<Substring> = JavaScriptHighlighter.languageKeywords.union([
+        "abstract", "accessor", "any", "assert", "asserts", "bigint", "boolean", "constructor", "declare",
+        "defer", "global", "immediate", "infer", "intrinsic", "is", "keyof", "module", "namespace", "never",
+        "number", "object", "out", "override", "readonly", "require", "satisfies", "string", "symbol",
+        "type", "undefined", "unique", "unknown"
+    ])
 
-    override class func isKeyword(_ word: Substring) -> Bool {
-        super.isKeyword(word) || languageKeywords.contains(word)
-    }
+    override class var languageKeywords: Set<Substring> { typeScriptKeywords }
 }
 
 nonisolated final class TSXHighlighter: TypeScriptHighlighter {
