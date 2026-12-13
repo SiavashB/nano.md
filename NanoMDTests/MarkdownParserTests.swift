@@ -65,7 +65,54 @@ struct MarkdownParserTests {
             return
         }
         #expect(runs.map(\.text).joined() == "quoted")
-        #expect(code == "\tlet x = \"<tag>\"  \n")
+        #expect(code.text == "\tlet x = \"<tag>\"  \n")
+        #expect(code.highlights == [
+            .init(kind: .keyword, range: .init(location: 1, length: 3)),
+            .init(kind: .symbol, range: .init(location: 7, length: 1)),
+            .init(kind: .quotedText, range: .init(location: 9, length: 7))
+        ])
+    }
+
+    @Test
+    func comparesLabeledAndUnlabeledShellConditionals() async throws {
+        let source = "if npm run check; then\n  echo \"Ready for review\"\nfi\n"
+        let document = """
+        ~~~bash
+        \(source)~~~
+        ~~~
+        \(source)~~~
+        """
+        let blocks = try await MarkdownParser().parse(document).blocks
+        try #require(blocks.count == 2)
+        guard case let .code(bash) = semanticContent(of: blocks[0]),
+              case let .code(generic) = semanticContent(of: blocks[1]) else {
+            Issue.record("Expected two code blocks")
+            return
+        }
+        #expect(bash.text == source)
+        #expect(generic.text == source)
+        #expect(try bash.highlightedKeywords() == ["if", "then", "fi"])
+        #expect(try generic.highlightedKeywords() == ["if"])
+    }
+
+    @Test(arguments: KeywordFixture.languages)
+    func highlightsEveryFencedKeyword(_ language: KeywordFixture) async throws {
+        let parser = MarkdownParser()
+        let examples = language.examples
+        // Batch the fences while keeping the lexical state of each example independent.
+        for tag in language.fences {
+            let document = examples.map { "~~~\(tag)\n\($0.source)~~~\n" }.joined()
+            let blocks = try await parser.parse(document).blocks
+            try #require(blocks.count == examples.count, "Fence label \(tag)")
+            for (block, example) in zip(blocks, examples) {
+                guard case let .code(code) = semanticContent(of: block) else {
+                    Issue.record("Expected a \(tag) fence for \(example.word)")
+                    continue
+                }
+                #expect(code.text == example.source)
+                example.expectKeyword(in: code.highlights, language: tag)
+            }
+        }
     }
 
     @Test

@@ -143,7 +143,8 @@ nonisolated class MarkupHighlighter: CodeBlockHighlighter {
 
     private func scanDeclaration() {
         // An XML doctype's internal subset can contain declarations with their own closing brackets.
-        let punctuation = "<>![](),|%#*+?="
+        // A leading # is part of XML declaration tokens like #PCDATA and #REQUIRED.
+        let punctuation = "<>![](),|%*+?="
         var subsetDepth = 0
         while let first = remaining.first {
             if first == "<", scanComment() || scanSpecialMarkup() { continue }

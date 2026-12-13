@@ -4,6 +4,11 @@ nonisolated struct MarkdownCodeBlock: Sendable, Equatable, ExpressibleByStringLi
     struct Highlight: Sendable, Equatable {
         enum Kind: Sendable, Equatable {
             case keyword
+            case cssKeyword
+            case cssSelector
+            case cssProperty
+            case cssValue
+            case cssNumber
             case comment
             case symbol
             case quotedText

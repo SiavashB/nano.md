@@ -51,7 +51,9 @@ Requires Apple Silicon and macOS 15.0 or later.
 
 Open `.md` or `.markdown` files with Command-O or Finder's **Open With** menu. Existing files start in Read; new documents (Command-N) start in Edit. Saving and undo use the macOS document system.
 
-Open source files and plain text alongside Markdown. Read and edit Swift, Python, JavaScript, TypeScript (including TSX), CSS, and other supported languages. Source files up to 1 MiB use the same syntax colors in Read and Edit. Label a Markdown code fence with its language for language-specific highlighting.
+Label a Markdown code block with its language, such as `bash` or `css`, to highlight the keywords for that language. Blocks without a label use basic highlighting. Use `text` or `plaintext` to leave a block uncolored.
+
+Open plain text and source files alongside Markdown. Swift, Python, JavaScript, TypeScript (including TSX), Bash, CSS, and other supported source files up to 1 MiB use the same syntax colors in Read and Edit.
 
 nano.md offers to become the default Markdown app on first launch, before opening the automatic file chooser. Choose **Make Default**, or **Not Now** to dismiss the offer without being asked again. After a successful first-launch default-app change, the file chooser opens if no document is already open. Users who already have nano.md as their default, and later launches, use the usual file chooser. The same default-app action remains available from **nano.md > Make Default Handler of .md files…**. macOS may ask you to confirm the change.
 
