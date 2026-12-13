@@ -1,12 +1,12 @@
 {
-  "tag": "v1.3.1",
-  "publishedAt": "2026-12-08T18:11:49Z",
-  "version": "1.3.1",
-  "build": "30",
+  "tag": "v1.3.2",
+  "publishedAt": "2026-12-13T23:07:53Z",
+  "version": "1.3.2",
+  "build": "31",
   "minimumMacOS": "15.0",
-  "bytes": 4716350,
-  "downloadBytes": 2568192,
-  "downloadUrl": "https://github.com/SiavashB/nano.md/releases/download/v1.3.1/nano.md-v1.3.1-arm64.dmg",
-  "releaseUrl": "https://github.com/SiavashB/nano.md/releases/tag/v1.3.1",
-  "sha256": "d673a2918f14b384f60bd2839d2ec98fa9a9a2deb993a38e3b42ea953d6512ff"
+  "bytes": 4784654,
+  "downloadBytes": 2606105,
+  "downloadUrl": "https://github.com/SiavashB/nano.md/releases/download/v1.3.2/nano.md-v1.3.2-arm64.dmg",
+  "releaseUrl": "https://github.com/SiavashB/nano.md/releases/tag/v1.3.2",
+  "sha256": "b2b1ad7f283cf889dbd83cfd9695190f8ccec64aa83979070c241f8b8a70e566"
 }

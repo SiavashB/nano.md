@@ -24,9 +24,9 @@
 
 ## Download
 
-**[Download nano.md 1.3.1 for Apple Silicon](https://github.com/SiavashB/nano.md/releases/download/v1.3.1/nano.md-v1.3.1-arm64.dmg)** · [Release notes and checksum](https://github.com/SiavashB/nano.md/releases/tag/v1.3.1) · [Website](https://nano.thirdeyeds.com/)
+**[Download nano.md 1.3.2 for Apple Silicon](https://github.com/SiavashB/nano.md/releases/download/v1.3.2/nano.md-v1.3.2-arm64.dmg)** · [Release notes and checksum](https://github.com/SiavashB/nano.md/releases/tag/v1.3.2) · [Website](https://nano.thirdeyeds.com/)
 
-Build 30 · **2.57 MB DMG download**
+Build 31 · **2.61 MB DMG download**
 
 Open the DMG, drag `NanoMD.app` onto the **Applications** shortcut, then eject the disk image. The DMG is Developer ID signed and notarized.
 
@@ -53,7 +53,7 @@ Open `.md` or `.markdown` files with Command-O or Finder's **Open With** menu. E
 
 Label a Markdown code block with its language, such as `bash` or `css`, to highlight the keywords for that language. Blocks without a label use basic highlighting. Use `text` or `plaintext` to leave a block uncolored.
 
-Open plain text and source files alongside Markdown. Swift, Python, JavaScript, TypeScript (including TSX), Bash, CSS, and other supported source files up to 1 MiB use the same syntax colors in Read and Edit.
+Open plain text and source files alongside Markdown. Swift, Python, JavaScript, TypeScript (including TSX), Bash, CSS, and other supported source files up to 1 MiB use the same syntax colors in Read and Edit. In CSS, blue selectors and purple property names help you scan a rule.
 
 nano.md offers to become the default Markdown app on first launch, before opening the automatic file chooser. Choose **Make Default**, or **Not Now** to dismiss the offer without being asked again. After a successful first-launch default-app change, the file chooser opens if no document is already open. Users who already have nano.md as their default, and later launches, use the usual file chooser. The same default-app action remains available from **nano.md > Make Default Handler of .md files…**. macOS may ask you to confirm the change.
 
@@ -101,7 +101,7 @@ xcodebuild \
 
 For a Release build, use `-configuration Release` and add `ENABLE_CODE_COVERAGE=NO` to apply the setting to app and package targets.
 
-CI compiles Debug and Release and runs the `NanoMDTests` regression suite. The tests cover file-byte preservation, front matter, Markdown parsing and limits, and allowed link destinations. See [Contributing](CONTRIBUTING.md#automated-tests) to run them locally. These checks do not establish signing, UI behavior, or minimum-OS runtime compatibility.
+CI compiles Debug and Release and runs the `NanoMDTests` regression suite. The tests cover file-byte preservation, front matter, Markdown parsing and limits, allowed link destinations, and syntax highlighting in source files and Markdown code blocks. See [Contributing](CONTRIBUTING.md#automated-tests) to run them locally. These checks do not establish signing, UI behavior, or minimum-OS runtime compatibility.
 
 ## Contributing
 
