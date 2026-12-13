@@ -5,9 +5,9 @@ extension NSAttributedString.Key {
     nonisolated static let readerCodeBlock = Self("NanoMD.codeBlock")
 }
 
+// ReaderTextView paints table cells and code blocks before text and selection.
+// Both suppress the glyph-background pass to avoid painting antialiased borders twice.
 nonisolated final class ReaderTableCell: NSTextTableBlock {
-    // The reader paints complete cell bounds in its view-background pass. Suppress
-    // the glyph-background pass so antialiased borders are not painted twice.
     override func drawBackground(withFrame frameRect: NSRect, in controlView: NSView?,
                                  characterRange charRange: NSRange, layoutManager: NSLayoutManager) {}
 
@@ -19,12 +19,12 @@ nonisolated final class ReaderTableCell: NSTextTableBlock {
     }
 }
 
-// AppKit's drawing primitives are nonisolated. The main-actor reader owns these
-// instances; drawing checks that ownership without transferring layout objects.
 nonisolated final class ReaderCodeBlock: NSTextBlock {
     override func drawBackground(withFrame frameRect: NSRect, in controlView: NSView?,
-                                 characterRange charRange: NSRange, layoutManager: NSLayoutManager) {
-        MainActor.preconditionIsolated()
+                                 characterRange charRange: NSRange, layoutManager: NSLayoutManager) {}
+
+    @MainActor
+    func drawCompleteBackground(withFrame frameRect: NSRect) {
         backgroundColor?.setFill()
         NSBezierPath(roundedRect: frameRect, xRadius: 2, yRadius: 2).fill()
         borderColor(for: .minX)?.setStroke()
@@ -88,7 +88,7 @@ nonisolated final class ReaderLayoutManager: NSLayoutManager, NSLayoutManagerDel
         }
 
         // Decorate the font's typographic box, rather than the taller paragraph line.
-        // Native drawing still owns selection, Find highlights, and table backgrounds.
+        // Native drawing still owns selection and Find highlights.
         for index in 0..<rectCount {
             var rect = rectArray[index]
             let point = NSPoint(x: rect.minX - backgroundOrigin.x, y: rect.midY - backgroundOrigin.y)
