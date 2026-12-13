@@ -87,8 +87,9 @@ nonisolated enum AppTheme: Equatable, Sendable {
     var codeBlock: NSColor { color(0x111914, 0xEEF1E8) }
     var codeBlockText: NSColor { color(0xFFFFFF, 0x326647) }
     var codeKeyword: NSColor { color(0xD9AEFF, 0x713A83) }
+    var codeCSSIdentifier: NSColor { color(0x8CCBFF, 0x215D91) }
     var codeComment: NSColor { color(0x909090, 0x686868) }
-    var codeSymbol: NSColor { color(0x8EACBD, 0x4E667C) }
+    var codeSymbol: NSColor { color(0xAAAAAA, 0x606060) }
     var codeQuotedText: NSColor { color(Self.darkHeaderGreen, 0x137331) }
     var header: NSColor { color(Self.darkHeaderGreen, 0xD2E6D5) }
     var headerText: NSColor { color(0x202724, 0x25352C) }
@@ -115,13 +116,17 @@ nonisolated enum AppTheme: Equatable, Sendable {
 }
 
 struct CodeHighlightColors {
+    private let codeText: NSColor
     private let keyword: NSColor
+    private let cssIdentifier: NSColor
     private let comment: NSColor
     private let symbol: NSColor
     private let quotedText: NSColor
 
     init(_ theme: AppTheme) {
+        codeText = theme.codeBlockText
         keyword = theme.codeKeyword
+        cssIdentifier = theme.codeCSSIdentifier
         comment = theme.codeComment
         symbol = theme.codeSymbol
         quotedText = theme.codeQuotedText
@@ -129,10 +134,12 @@ struct CodeHighlightColors {
 
     subscript(kind: MarkdownCodeBlock.Highlight.Kind) -> NSColor {
         switch kind {
-        case .keyword: keyword
+        case .keyword, .cssProperty: keyword
+        case .cssSelector, .cssKeyword: cssIdentifier
+        case .cssValue: codeText
         case .comment: comment
         case .symbol: symbol
-        case .quotedText: quotedText
+        case .quotedText, .cssNumber: quotedText
         }
     }
 }

@@ -1,18 +1,22 @@
-import Foundation
+import AppKit
 import Testing
 import UniformTypeIdentifiers
 @testable import NanoMD
 
 extension KeywordExample {
     func expectKeyword(in highlights: [MarkdownCodeBlock.Highlight], language: String) {
-        let expected = MarkdownCodeBlock.Highlight(kind: .keyword, range: range)
-        #expect(highlights.contains(expected), "Expected the entire \(word) in \(language) source: \(source)")
+        let expected = MarkdownCodeBlock.Highlight(kind: expectedKind, range: range)
+        #expect(highlights.contains(expected), "Expected \(expectedKind) for the entire \(word) in \(language) source: \(source)")
     }
 }
 
 extension MarkdownCodeBlock {
     func highlightedKeywords() throws -> [String] {
-        try highlights.filter { $0.kind == .keyword }.map { highlight in
+        try highlightedText(for: .keyword, .cssKeyword, .cssSelector, .cssProperty, .cssValue)
+    }
+
+    fileprivate func highlightedText(for kinds: Highlight.Kind...) throws -> [String] {
+        try highlights.filter { kinds.contains($0.kind) }.map { highlight in
             let range = try #require(Range(highlight.range, in: text))
             return String(text[range])
         }
@@ -50,6 +54,49 @@ struct KeywordHighlightingTests {
                 let highlights = await CodeBlockHighlighter.fileHighlights(in: example.source, language: tag)
                 example.expectKeyword(in: highlights, language: ".\(ext)")
             }
+        }
+    }
+
+    @Test
+    func cssSeparatesSelectorPunctuationAndPreservesHyphenatedNames() throws {
+        let selector = MarkdownCodeBlock("#menu .coffee-card:hover::after", language: "css")
+        #expect(try selector.highlightedText(for: .symbol) == ["#", ".", ":", "::"])
+        #expect(try selector.highlightedText(for: .cssSelector) == ["menu", "coffee-card", "hover", "after"])
+
+        let sample = MarkdownCodeBlock("""
+        @media (prefers-color-scheme: dark) {
+            .coffee-card {
+                --accent: #326647;
+                color: var(--accent);
+                border: 1px solid currentColor;
+                content: "Ready to brew";
+            }
+        }
+        """, language: "css")
+        #expect(try sample.highlightedText(for: .cssKeyword) == ["@media"])
+        #expect(try sample.highlightedText(for: .cssSelector) == ["coffee-card"])
+        #expect(try sample.highlightedText(for: .cssProperty) == [
+            "prefers-color-scheme", "--accent", "color", "border", "content"
+        ])
+        #expect(try sample.highlightedText(for: .cssValue) == ["dark", "var", "--accent", "solid", "currentColor"])
+        #expect(try sample.highlightedText(for: .cssNumber) == ["#326647", "1px"])
+        #expect(try sample.highlightedText(for: .quotedText) == ["\"Ready to brew\""])
+    }
+
+    @MainActor
+    @Test
+    func cssUsesDistinctSelectorAndPropertyColorsWithGraySeparators() {
+        for theme in [AppTheme.nanoDark, .linenLight] {
+            let colors = CodeHighlightColors(theme)
+            #expect(colors[.cssSelector] == theme.codeCSSIdentifier)
+            #expect(colors[.cssKeyword] == theme.codeCSSIdentifier)
+            #expect(colors[.cssProperty] == theme.codeKeyword)
+            #expect(colors[.cssSelector] != colors[.cssProperty])
+            #expect(colors[.cssValue] == theme.codeBlockText)
+            #expect(colors[.cssNumber] == theme.codeQuotedText)
+            let separator = colors[.symbol]
+            #expect(separator.redComponent == separator.greenComponent)
+            #expect(separator.greenComponent == separator.blueComponent)
         }
     }
 

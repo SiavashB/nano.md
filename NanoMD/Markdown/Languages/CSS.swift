@@ -83,23 +83,42 @@ nonisolated final class CSSHighlighter: CodeBlockHighlighter {
         xxx-large xyz xyz-d50 xyz-d65 y y-end y-start yellow yellowgreen z zoom-in zoom-out
         """.split(whereSeparator: \.isWhitespace))
 
-    private var blockDepth = 0
-    private var inValue = false
+    private enum Context { case selector, attribute, attributeValue, property, value, condition }
+
+    // A grouping rule such as @media contains more selectors. A style rule contains declarations.
+    private var blocks: [Context] = []
+    private var context = Context.selector
+    private var atRuleBody: Context?
     private var pendingImportant = false
 
     override func languageToken(depth: Int) -> Kind? {
         if let comment = blockComment() { return comment }
         if let quote = simpleQuote() { return quote }
         guard let first = remaining.first else { return nil }
+        if (first.isNumber || ".+-".contains(first)), consumeNumber() { return .cssNumber }
         switch first {
         case "{":
-            blockDepth += 1
-            inValue = false
+            context = atRuleBody ?? .property
+            blocks.append(context)
+            atRuleBody = nil
         case "}":
-            blockDepth = max(0, blockDepth - 1)
-            inValue = false
-        case ";": inValue = false
-        case ":": inValue = blockDepth > 0
+            _ = blocks.popLast()
+            fallthrough
+        case ";":
+            context = blocks.last ?? .selector
+            atRuleBody = nil
+        case ")":
+            if atRuleBody != nil { context = .condition }
+        case "&":
+            context = .selector
+        case "[" where context == .selector || context == .property:
+            context = .attribute
+        case "=" where context == .attribute:
+            context = .attributeValue
+        case "]" where context == .attribute || context == .attributeValue:
+            context = .selector
+        case ":":
+            if context == .property || context == .condition { context = .value }
         case "!":
             let tail = remaining.dropFirst()
             let priority = Self.skippingTrivia(tail).prefix(while: Self.isNameCharacter)
@@ -107,15 +126,29 @@ nonisolated final class CSSHighlighter: CodeBlockHighlighter {
                 // Leave intervening comments for blockComment() to color separately.
                 pendingImportant = tail[..<priority.startIndex].contains("/")
                 remaining = pendingImportant ? tail : remaining[priority.endIndex...]
-                return .keyword
+                return .cssKeyword
             }
         case "@", "#", ".":
             let tail = remaining.dropFirst()
-            guard let next = tail.first, Self.isNameCharacter(next) || next == "\\",
-                  first != "." || !next.isNumber else { break }
+            guard let next = tail.first, Self.isNameCharacter(next) || next == "\\" else { break }
+            // Leave the selector name for the next token. A hex color keeps its leading hash.
+            if first == "." || (first == "#" && context != .value) {
+                context = .selector
+                break
+            }
             remaining = tail
-            _ = consumeName()
-            return .keyword
+            let name = consumeName()
+            if first == "#" {
+                return [3, 4, 6, 8].contains(name.count) && name.allSatisfy(\.isHexDigit) ? .cssNumber : .cssValue
+            }
+            switch name.lowercased() {
+            case "media", "supports", "container", "layer", "scope", "starting-style", "keyframes":
+                atRuleBody = blocks.last ?? .selector
+            default:
+                atRuleBody = .property
+            }
+            context = .condition
+            return .cssKeyword
         default:
             guard Self.isNameCharacter(first) || first == "\\" else { return nil }
             if first == "-", remaining.dropFirst().first.map(Self.isNameCharacter) != true,
@@ -123,9 +156,9 @@ nonisolated final class CSSHighlighter: CodeBlockHighlighter {
             let name = consumeName()
             if pendingImportant {
                 pendingImportant = false
-                return .keyword
+                return .cssKeyword
             }
-            if first.isNumber { return nil }
+            if context != .selector && name.hasPrefix("--") { return context == .value ? .cssValue : .cssProperty }
             if remaining.first == "(" {
                 if name.lowercased() == "url" {
                     let argument = remaining.dropFirst().drop(while: \.isWhitespace)
@@ -140,17 +173,43 @@ nonisolated final class CSSHighlighter: CodeBlockHighlighter {
                         return .quotedText
                     }
                 }
-                return .keyword
+                return context == .selector ? .cssSelector : .cssValue
             }
-            let next = Self.skippingTrivia(remaining).first
-            if blockDepth == 0 || name.hasPrefix("--") || next == ":" || next == "{" {
-                return .keyword
+            switch context {
+            case .selector:
+                return .cssSelector
+            case .attribute:
+                return .cssProperty
+            case .attributeValue:
+                return .cssValue
+            case .condition:
+                return Self.skippingTrivia(remaining).first == ":" ? .cssProperty : .cssValue
+            case .property:
+                if Self.skippingTrivia(remaining).first == ":" { return .cssProperty }
+                context = .selector
+                return .cssSelector
+            case .value:
+                return Self.valueKeywords.contains(name.lowercased()[...]) ? .cssValue : nil
             }
-            if inValue && Self.valueKeywords.contains(name.lowercased()[...]) { return .keyword }
-            return nil
         }
         remaining.removeFirst()
         return .symbol
+    }
+
+    // Keep the sign, decimal part and unit together, without consuming a class selector's dot.
+    private func consumeNumber() -> Bool {
+        var tail = remaining
+        if tail.first == "+" || tail.first == "-" { tail = tail.dropFirst() }
+        let digits = tail.prefix(while: \.isNumber)
+        tail = tail[digits.endIndex...]
+        if tail.first == ".", tail.dropFirst().first?.isNumber == true {
+            tail = tail.dropFirst().drop(while: \.isNumber)
+        } else if digits.isEmpty {
+            return false
+        }
+        remaining = tail
+        if !take("%") { _ = consumeName() }
+        return true
     }
 
     private static func skippingTrivia(_ input: Substring) -> Substring {

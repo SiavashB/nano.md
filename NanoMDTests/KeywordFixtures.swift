@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import NanoMD
 
 // Keep the test vocabulary independent of the scanner tables. Each example marks one
 // complete keyword, even when the surrounding syntax also contains highlighted words.
@@ -7,11 +8,13 @@ struct KeywordExample: Sendable {
     let prefix: String
     let word: String
     let suffix: String
+    let expectedKind: MarkdownCodeBlock.Highlight.Kind
 
-    init(_ prefix: String, _ word: String, _ suffix: String) {
+    init(_ prefix: String, _ word: String, _ suffix: String, kind: MarkdownCodeBlock.Highlight.Kind = .keyword) {
         self.prefix = prefix
         self.word = word
         self.suffix = suffix
+        self.expectedKind = kind
     }
 
     var source: String { prefix + word + suffix + "\n" }
@@ -65,8 +68,10 @@ struct KeywordFixture: Sendable, CustomTestStringConvertible {
                        expectedCount: 27, keywords: xml, additional: xmlAdditional)
     ]
 
-    private static func words(_ list: String, before: String = "", after: String = "") -> [KeywordExample] {
-        list.split(whereSeparator: \.isWhitespace).map { KeywordExample(before, String($0), after) }
+    private static func words(
+        _ list: String, before: String = "", after: String = "", kind: MarkdownCodeBlock.Highlight.Kind = .keyword
+    ) -> [KeywordExample] {
+        list.split(whereSeparator: \.isWhitespace).map { KeywordExample(before, String($0), after, kind: kind) }
     }
 
     // Bash reserved words in command, loop and case positions.
@@ -292,8 +297,8 @@ struct KeywordFixture: Sendable, CustomTestStringConvertible {
 
     // CSS Cascade 5 global values and the priority annotation.
     private static let css: [KeywordExample] =
-        words("inherit initial revert revert-layer unset", before: "p { color: ", after: "; }") + [
-            KeywordExample("p { color: red ", "!important", "; }")
+        words("inherit initial revert revert-layer unset", before: "p { color: ", after: "; }", kind: .cssValue) + [
+            KeywordExample("p { color: red ", "!important", "; }", kind: .cssKeyword)
         ]
 
     // Named properties and literal values from the MDN CSS property grammars.
@@ -385,7 +390,7 @@ struct KeywordFixture: Sendable, CustomTestStringConvertible {
         unicode-bidi user-select vector-effect vertical-align view-transition-class view-transition-group
         view-transition-name view-transition-scope visibility white-space white-space-collapse widows width
         will-change window-drag word-break word-spacing word-wrap writing-mode x y z-index zoom
-        """, before: "p { ", after: ": initial; }")
+        """, before: "p { ", after: ": initial; }", kind: .cssProperty)
 
     private static let cssValues: [KeywordExample] = words("""
         -infinity a98-rgb absolute AccentColor AccentColorText accumulate ActiveBorder ActiveCaption
@@ -464,7 +469,7 @@ struct KeywordFixture: Sendable, CustomTestStringConvertible {
         white whitesmoke width Window WindowFrame WindowText wrap wrap-reverse x x-end x-large x-small
         x-start xx-large xx-small xxx-large xyz xyz-d50 xyz-d65 y y-end y-start yellow yellowgreen z
         zoom-in zoom-out
-        """, before: "p { --sample: ", after: "; }")
+        """, before: "p { --sample: ", after: "; }", kind: .cssValue)
 
     private static let cssAdditional: [KeywordExample] = cssProperties + cssValues +
         words("""
@@ -475,12 +480,14 @@ struct KeywordFixture: Sendable, CustomTestStringConvertible {
         @right-top @top-center @top-left @top-left-corner @top-right @top-right-corner @annotation
         @character-variant @ornaments @styleset @stylistic @swash @color-profile @custom-media @else
         @function @when
-        """, after: " x {}") +
-        words("calc var min max clamp rgb linear-gradient", before: "p { width: ", after: "(1); }") +
-        words(".card #main h2", after: " {}") + [
-        KeywordExample("p { color: ", "revert-rule", "; }"),
-        KeywordExample("p { ", "--accent", ": initial; }"),
-        KeywordExample("p:", "hover", " {}")
+        """, after: " x {}", kind: .cssKeyword) +
+        words("calc var min max clamp rgb linear-gradient", before: "p { width: ", after: "(1); }", kind: .cssValue) + [
+        KeywordExample(".", "card", " {}", kind: .cssSelector),
+        KeywordExample("#", "main", " {}", kind: .cssSelector),
+        KeywordExample("", "h2", " {}", kind: .cssSelector),
+        KeywordExample("p { color: ", "revert-rule", "; }", kind: .cssValue),
+        KeywordExample("p { ", "--accent", ": initial; }", kind: .cssProperty),
+        KeywordExample("p:", "hover", " {}", kind: .cssSelector)
     ]
 
     // HTML doctype, element and attribute names, and embedded code.
@@ -539,12 +546,12 @@ struct KeywordFixture: Sendable, CustomTestStringConvertible {
             KeywordExample("<div ", "aria-label", "=\"example\">"),
             KeywordExample("<div ", "data-topic", "=\"example\">"),
             KeywordExample("<", "nano-note", "></nano-note>"),
-            KeywordExample("<style>", ".card", " {}</style>"),
-            KeywordExample("<style>p { ", "color", ": red; }</style>"),
-            KeywordExample("<style>", "@media", " print {}</style>"),
-            KeywordExample("<style>p { ", "display", ": block; }</style>"),
-            KeywordExample("<style>p { color: red ", "!important", "; }</style>"),
-            KeywordExample("<style>p { color: ", "var", "(--ink); }</style>")
+            KeywordExample("<style>.", "card", " {}</style>", kind: .cssSelector),
+            KeywordExample("<style>p { ", "color", ": red; }</style>", kind: .cssProperty),
+            KeywordExample("<style>", "@media", " print {}</style>", kind: .cssKeyword),
+            KeywordExample("<style>p { ", "display", ": block; }</style>", kind: .cssProperty),
+            KeywordExample("<style>p { color: red ", "!important", "; }</style>", kind: .cssKeyword),
+            KeywordExample("<style>p { color: ", "var", "(--ink); }</style>", kind: .cssValue)
         ]
 
     // XML 1.0 declaration and DTD vocabulary.
